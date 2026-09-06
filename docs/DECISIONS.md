@@ -324,3 +324,53 @@ Claude artifact). These are the findings that were implemented on this site, and
 
   Measured Core Web Vitals after the change: LCP 196ms unthrottled, 408ms on simulated
   slow 4G, CLS 0 to 0.03. The book's thresholds are 2500ms and 0.1.
+
+
+---
+
+## 5 September 2026 — the Spline cursor-tracking eye (branch `spline-eye`)
+
+A Spline 3D scene that tracks the cursor continuously, replacing ONLY the gaze stage.
+The blink and the explosion are untouched video frames as before.
+
+- **Written in plain JavaScript, not React.** The supplied handoff assumed a Next.js
+  codebase (`components/SplineEye.tsx`, `next/dynamic`, `npm install`). This site is one
+  static `index.html` with no build step, so none of that applies. Same behaviour,
+  written as a plain script: dynamic `import()`, an IntersectionObserver, and the same
+  gating.
+
+- **It is an enhancement layered OVER the video eye, never a replacement.** The video eye
+  keeps running underneath and the Spline layer fades in on top. Every failure path -
+  no WebGL, runtime unreachable, scene unreachable, a runtime error - leaves the site
+  exactly as it is without Spline. This is why the fallback is the working video eye
+  rather than a static image: nobody gets a worse experience than today.
+
+- **Loads only when it can pay for itself.** Fine pointer, no reduced-motion, after the
+  blink has finished, when the hero is in view, and only if a WebGL context can be
+  created. Measured: phones make ZERO Spline requests, reduced-motion makes zero.
+
+- **The runtime is self-hosted, the scene is not.** The runtime is @splinetool/runtime
+  2.0.37 verbatim under `spline/runtime/` (fetched by `spline/fetchrt.py`) so the hero
+  does not depend on a third party's uptime. The SCENE loads from the live Spline URL so
+  republishing in Spline updates the site without touching the repo, with the committed
+  copy at `spline/scene.splinecode` as the fallback if Spline is unreachable.
+
+- **The pointer has to be able to reach the canvas.** Spline listens on its own canvas,
+  and `.stage-ui` sits above it. Without `pointer-events: none` on that overlay (and
+  `auto` back on the links and buttons) the iris does not track at all. This was
+  observed, not assumed.
+
+- **Cover-framing the scene was tried and rejected.** The Spline camera frames the eye
+  with padding, so at the hero's shape it renders letterboxed. Oversizing the canvas to
+  cover the box crops into the eye - the one thing Alex asked not to happen - and STILL
+  leaves a gutter on wide screens where the video eye shows through underneath, so two
+  different eyes are visible at once. The layer now sits on the site's own background
+  instead. The real fix is to reframe the camera in Spline.
+
+- **Measured cost:** 760 KB of JavaScript compressed plus a 640 KB scene, 56 requests.
+  It does not touch the load: LCP 148ms unthrottled and 436ms on simulated slow 4G,
+  CLS 0 to 0.06 - unchanged from before, because none of it loads until after the blink.
+
+- **NOT solved, raised rather than fixed:** the Spline eye is a visibly different eye
+  from the video one - cooler skin, different lashes, a concentric blue iris instead of
+  the cyan arc rings. This is more than a colour cast and a CSS filter will not fix it.

@@ -120,6 +120,19 @@ The counts in the script (`BLINK_N`, `GAZE_N`, `EXPL_N`) and the length of `GAZE
 must match the files on disk. If they don't, the eye pins to one position and stops
 following the cursor. Check them after any rebuild.
 
+### The Spline eye (branch `spline-eye` only, not on main)
+
+An optional layer that replaces the gaze stage with a Spline 3D scene tracking the cursor
+continuously. It sits OVER the video eye and fades in; the video eye keeps running
+underneath as the fallback. Do not restructure it into a replacement — every failure path
+depends on the video eye still being there.
+
+Gating, all of which must hold before a single byte is fetched: fine pointer,
+no reduced-motion, blink finished, hero in view, WebGL available.
+
+`.stage-ui` must keep `pointer-events: none` (with `auto` on its links and buttons) or
+Spline never receives pointer moves and the iris will not track.
+
 ---
 
 ## The deploy pipeline

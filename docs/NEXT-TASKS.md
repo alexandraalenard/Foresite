@@ -73,6 +73,28 @@ Three options:
 
 Tell me which and I'll change the site.
 
+## 1d. The Spline eye — two things only you can fix
+
+It is built and working on branch `spline-eye`. Two problems remain, both on the Spline
+side, not in the code.
+
+**1. It is a different eye.** The Spline scene's base image is cooler and blue-grey, with
+different lashes and a concentric blue iris. The video eye used for the blink and the
+explosion is warm-toned with cyan arc rings. When the blink hands over, the face visibly
+changes. A CSS filter will not fix this - it is a different picture, not a colour cast.
+
+The clean fix: rebuild the Spline layers from a frame of YOUR video instead of the
+ChatGPT image — the eyeball plate, the iris, and the eyelid cut-out, all taken from the
+same footage as the blink. Then the handover is invisible. Ask and I will cut those three
+layers out of the video for you to drop into Spline.
+
+**2. The eye does not fill the hero.** The Spline camera frames the eye with padding, so
+it renders letterboxed with a pale gutter around it. In Spline, zoom the camera in until
+the eye fills a wide 16:9 frame edge to edge, then republish. I tried covering it in code
+and it was worse — it crops into the eye and shows the video eye underneath at the edges.
+
+Until both are done, `spline-eye` should not go to `main`.
+
 ## 2. Fill in the placeholders
 
 In `index.html`, replace: `[YOUR NAME]`, `[YOUR TOWN/REGION]`, `PLACEHOLDER@gmail.com`

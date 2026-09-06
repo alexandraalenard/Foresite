@@ -37,6 +37,14 @@ _Last updated: 4 September 2026_
   console errors, no failed requests, no sideways scroll, 60fps while the cursor sweeps,
   and text contrast passing WCAG AA against all five hero backgrounds (worst 6.83:1).
 
+- **Spline cursor-tracking eye built on branch `spline-eye` (5 Sept), not merged.**
+  Tracks smoothly across the full width instead of stepping through 7 positions. Layers
+  over the video eye, which stays as the fallback. Desktop only, after the blink, in view
+  only. Verified: loads only when it should, steps aside for the explosion and returns,
+  zero requests on phones and under reduced motion, no console errors, no layout shift,
+  no sideways scroll at 360-1920px. Performance unchanged: LCP 148ms unthrottled, 436ms
+  simulated slow 4G, CLS 0-0.06. Two things still wrong with it - see NEXT-TASKS.
+
 ## 🔄 Waiting on the owner
 
 - **The new eye is on a branch called `new-eye-2`, not on the live site.** Commit and
