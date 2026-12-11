@@ -876,41 +876,7 @@
     font-size: 0.95rem;
   }
 
-  /* ---- the Spline eye layer ------------------------------------------- */
-  .spline-layer{
-    position: absolute; inset: 0; z-index: 1;
-    opacity: 0;
-    /* Never intercept the pointer until it is actually showing, and never
-       block scrolling: the page has to keep scrolling through the hero. */
-    pointer-events: none;
-    transition: opacity 600ms ease;
-  }
-  .spline-layer.is-live{ opacity: 1; pointer-events: auto; }
-  /* The Spline camera frames the eye with padding around it, so at the hero's
-     shape the scene renders letterboxed. Oversizing the canvas to cover the box
-     was tried and is worse: it crops into the eye, which is the one thing Alex
-     asked not to happen, and it still leaves a gutter on wide screens where the
-     video eye shows through underneath - two different eyes at once.
-     So the layer sits on the site's own background instead, which hides the
-     video eye cleanly. The real fix is to reframe the camera in Spline so the
-     eye fills a wide frame; see NEXT-TASKS. */
-  .spline-layer{ overflow: hidden; background: var(--bg); }
-  .spline-layer canvas{ display: block; width: 100%; height: 100%; }
-  /* The hero text sits above the eye, but it must not SWALLOW the pointer:
-     Spline listens for pointer moves on its own canvas, and anything covering
-     that canvas stops the iris tracking. The overlay is therefore transparent
-     to the pointer, and only the things you can actually click take it back.
-     Without this the iris moves about 2 pixels instead of the full width. */
-  .stage-ui, .stage-veil{ z-index: 2; }
-  .stage-ui{ pointer-events: none; }
-  .stage-ui a,
-  .stage-ui button,
-  .stage-ui .btn,
-  .stage-aside p{ pointer-events: auto; }
-  @media (prefers-reduced-motion: reduce){
-    .spline-layer{ display: none; }
-  }
-
+  /* ---------------------------------------------------------------
      responsive rule, so phones were served the desktop two-column layout and
      the page scrolled sideways. Keep them last.
      --------------------------------------------------------------- */
@@ -958,11 +924,6 @@
 <section class="stage" id="stage" data-phase="a">
   <div class="stage-sticky">
     <canvas class="hero-eye-canvas" id="heroCanvas" aria-hidden="true"></canvas>
-    <!-- The Spline eye layers over the video eye and only ever fades IN on top
-         of it. If anything about it fails - no WebGL, no network, an error in
-         the runtime - the video eye underneath is still running and the
-         visitor sees the site exactly as it is today. -->
-    <div class="spline-layer" id="splineLayer" aria-hidden="true"><canvas id="splineCanvas"></canvas></div>
     <div class="stage-veil"></div>
     <div class="stage-ui">
 
@@ -1757,15 +1718,13 @@
         if (blinkIndex >= BLINK_N) {
           // Open looking straight out, and stay there for a beat.
           state = 'ai'; gazePos = FRONT_POS; holdUntil = now + MS_HOLD;
-          // The Spline eye waits for this before it loads anything.
-          try { document.dispatchEvent(new CustomEvent('foresite:eye-open')); } catch (e) {}
           aiFadeAt = now;
           onScroll();
         }
       }
     }
 
-    if (!reduce && state === 'ai' && !(window.__splineLive && explIndex === 0)) {
+    if (!reduce && state === 'ai') {
       var tx = gazeTX, ty = gazeTY;
       if (coarse && !seenMove) {   // no cursor to follow, so let it wander
         tx = Math.sin(now * 0.00037) * 0.65 + Math.sin(now * 0.00091) * 0.25;
@@ -1842,107 +1801,5 @@
 })();
 </script>
 
-<script>
-/* ---------------------------------------------------------------------------
-   The Spline eye.
-
-   This is an ENHANCEMENT over the video eye, never a replacement for it. The
-   video eye keeps running underneath; this fades in on top of it and fades
-   back out for the explosion. Every failure path below leaves the site exactly
-   as it is without this file.
-
-   It loads only when all of these are true:
-     - the visitor has a real pointer (no point tracking a cursor on a phone)
-     - they have not asked for reduced motion
-     - the blink has finished, so nothing competes with it for bandwidth
-     - the hero is actually on screen
-     - the browser can do WebGL
-
-   Cost when it does load: about 760 KB of JavaScript and a 640 KB scene, so it
-   is deliberately kept off phones, off the first paint, and off anyone who
-   would not see the benefit.
---------------------------------------------------------------------------- */
-(function () {
-  // Self-hosted on purpose. Loading it from a public CDN would mean the hero
-  // depends on somebody else's uptime, and it costs an extra connection.
-  // These files are @splinetool/runtime 2.0.37 verbatim - see
-  // spline/fetchrt.py for how they were fetched and how to update them.
-  var RUNTIME = './spline/runtime/runtime.js';   // must stay relative: a bare specifier is not a URL to import()
-  // The live Spline URL first, so re-publishing the scene in Spline updates
-  // the site without touching the repo. If Spline's CDN is unreachable, the
-  // copy committed alongside this page is used instead. Re-download that
-  // copy whenever the scene changes materially, or it will drift.
-  var SCENE   = 'https://prod.spline.design/I2ICtzKQs01bCpQI/scene.splinecode';
-  var SCENE_LOCAL = './spline/scene.splinecode';
-
-  var layer  = document.getElementById('splineLayer');
-  var canvas = document.getElementById('splineCanvas');
-  var stage  = document.getElementById('stage');
-  if (!layer || !canvas || !stage) return;
-
-  var mq = window.matchMedia;
-  if (!mq) return;
-  if (mq('(prefers-reduced-motion: reduce)').matches) return;
-  if (!mq('(pointer: fine)').matches) return;
-
-  // Cheap WebGL probe. If this fails the runtime would fail too, and there is
-  // no sense downloading 760 KB to find that out.
-  try {
-    var probe = document.createElement('canvas');
-    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) return;
-  } catch (e) { return; }
-
-  var started = false;
-
-  function start() {
-    if (started) return;
-    started = true;
-
-    import(RUNTIME).then(function (mod) {
-      var app = new mod.Application(canvas);
-      return app.load(SCENE)
-        .catch(function () { return app.load(SCENE_LOCAL); })
-        .then(function () {
-          window.__splineApp = app;
-          window.__splineLive = true;
-          layer.classList.add('is-live');
-        });
-    }).catch(function (err) {
-      // Silent by design: the video eye is already on screen and correct.
-      window.__splineLive = false;
-      window.__splineError = String(err && err.message || err);
-    });
-  }
-
-  function whenVisible() {
-    if (!('IntersectionObserver' in window)) { start(); return; }
-    var io = new IntersectionObserver(function (entries) {
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].isIntersecting) { io.disconnect(); start(); return; }
-      }
-    }, { rootMargin: '200px' });
-    io.observe(stage);
-  }
-
-  document.addEventListener('foresite:eye-open', whenVisible, { once: true });
-
-  /* Hand back to the video eye for the explosion. The burst is video frames;
-     the Spline scene has no equivalent, so it steps aside as soon as the
-     visitor starts scrolling and returns if they scroll back up. */
-  var wasScrolled = false;
-  window.addEventListener('scroll', function () {
-    if (!window.__splineLive) return;
-    var r = stage.getBoundingClientRect();
-    var sticky = stage.querySelector('.stage-sticky');
-    var vh = sticky ? sticky.offsetHeight : window.innerHeight;
-    var travel = r.height - vh;
-    var p = travel > 0 ? Math.min(Math.max(-r.top / travel, 0), 1) : 0;
-    var scrolled = p > 0.015;
-    if (scrolled === wasScrolled) return;
-    wasScrolled = scrolled;
-    layer.classList.toggle('is-live', !scrolled);
-  }, { passive: true });
-})();
-</script>
 </body>
 </html>

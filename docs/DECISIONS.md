@@ -1,6 +1,6 @@
 # Foresite — Key Decisions (and why)
 
-_Last updated: 4 September 2026_
+_Last updated: 11 December 2026_
 
 - **Plain HTML, one file + frames folder — no framework.** Simple, fast, cheap to host,
   and understandable by a non-technical owner. No build step to break.
@@ -374,3 +374,43 @@ The blink and the explosion are untouched video frames as before.
 - **NOT solved, raised rather than fixed:** the Spline eye is a visibly different eye
   from the video one - cooler skin, different lashes, a concentric blue iris instead of
   the cyan arc rings. This is more than a colour cast and a CSS filter will not fix it.
+
+---
+
+## Spline removed entirely (11 December 2026) — supersedes the whole section above
+
+The Spline eye is gone: the layer, its CSS, its loader script, and the 5 MB `spline/`
+folder. The hero is the video eye alone.
+
+- **Why.** Watched end to end in a real browser, the page showed THREE different faces
+  in sequence: the warm human eye, the warm cyber eye, then the Spline eye fading in on
+  top of it about a second after the blink — a different face in a letterboxed box with
+  the page background showing down both sides. Alex's words: "remove this creepy eye
+  part - the rest was actually really good."
+
+- **The layering idea was sound and still failed.** Fading an enhancement in over a
+  working fallback is a good pattern, but it assumes the two look the same. These never
+  did, and the camera framing was never fixed, so the "enhancement" was the worse of the
+  two every time it loaded.
+
+- **What it cost to carry.** 2.24 MB of runtime JavaScript, a 656 KB scene, 56 extra
+  requests, and a scene that had to be re-published by hand in Spline whenever anything
+  changed.
+
+- **Two bugs went with it.** `.stage-ui { pointer-events: none }` existed only so the
+  Spline canvas could receive the cursor; it also made the hero text unselectable. And
+  the Spline CSS had been pasted into the middle of an existing comment, leaving three
+  lines of orphaned comment text in the stylesheet that silently swallowed the
+  `@media (prefers-reduced-motion) .hero-eye-img { animation: none }` rule below it.
+  Both fixed; the reduced-motion rule now parses (verified: 207 CSS rules before,
+  200 after — eight Spline rules out, one recovered).
+
+- **If cursor tracking needs to be smoother than the frame set allows**, draw the iris
+  in code over the existing footage rather than importing a second 3D eye. Same artwork,
+  no join, no second face, about 3 KB.
+
+- **`core.autocrlf` set to `true` in this repo.** The working copy is on Windows with
+  CRLF line endings; the repo is LF. Git was about to report every doc and every Spline
+  file as entirely rewritten. This is the standard Windows setting and it made the
+  index.html diff read as the 145 lines actually removed instead of 3,753.
+
